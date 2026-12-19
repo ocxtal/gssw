@@ -50,6 +50,15 @@
 #define UNLIKELY(x) (x)
 #endif
 
+/* vg's benchmark build (-DVG_BENCH_PROBE in CFLAGS): columns filled by this thread with 8-bit scores
+   ([0]) and with 16-bit scores ([1]), read by vg's probe */
+#ifdef VG_BENCH_PROBE
+__thread uint64_t gssw_probe_columns[2];
+#define GSSW_PROBE_COLUMNS(_k, _n)	( gssw_probe_columns[_k] += (_n) )
+#else
+#define GSSW_PROBE_COLUMNS(_k, _n)
+#endif
+
 /* Convert the coordinate in the scoring matrix into the coordinate in one line of the band. */
 #define set_u(u, w, i, j) { int x=(i)-(w); x=x>0?x:0; (u)=(j)-x+1; }
 
@@ -908,6 +917,7 @@ gssw_alignment_end* gssw_sw_sse2_byte (const int8_t* ref,
         //if (maxColumn[i] == terminate) break;
 
     }
+    GSSW_PROBE_COLUMNS(0, (i - begin) * step + (i != end));    /* the column of an overflow is filled */
         
     //fprintf(stderr, "%p %p %p %p %p %p\n", *pmH, mH, pvHmax, pvE, pvHLoad, pvHStore);
     // save the last vH
@@ -1665,6 +1675,7 @@ gssw_alignment_end* gssw_sw_sse2_word (const int8_t* ref,
         //if (maxColumn[i] == terminate) break;
 
     }
+    GSSW_PROBE_COLUMNS(1, refLen);
 
     memcpy(alignment->seed.pvE,      pvE,      segLen*sizeof(__m128i));
     memcpy(alignment->seed.pvHStore, pvHStore, segLen*sizeof(__m128i));
